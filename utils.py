@@ -4,6 +4,9 @@ import numpy as np
 from matplotlib import pyplot as plt
 from PIL import Image, ImageDraw
 
+def get_storeys(ifc_file):
+    return [storey for storey in ifc_file.by_type('IfcBuildingStorey')]
+
 
 def get_storey(ifc_file, storey_name):
     """Finds an IfcBuildingStorey by name."""
