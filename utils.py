@@ -199,6 +199,7 @@ def generate_plan_image(profiles: dict, width=1600, height=1200, line_color=(0, 
 
     return np.array(img)
 
+import streamlit as st
 
 def register(img1: np.array, img2: np.array) -> np.array:
     """Registers two images based on their features.
@@ -211,14 +212,18 @@ def register(img1: np.array, img2: np.array) -> np.array:
         np.array: The aligned version of the first image.
     """
 
-    sift = cv2.SIFT_create(nfeatures=5000, contrastThreshold=0.02, edgeThreshold=10, sigma=1.6)
-    kp1, des1 = sift.detectAndCompute(img1, None)
-    kp2, des2 = sift.detectAndCompute(img2, None)
+    kernel = np.ones((3, 3), np.uint8)
+    img1_eroded = cv2.erode(img1, kernel, iterations=4)
+    img2_eroded = cv2.erode(img2, kernel, iterations=4)
+
+    sift = cv2.SIFT_create(nfeatures=2000)
+    kp1, des1 = sift.detectAndCompute(img1_eroded, None)
+    kp2, des2 = sift.detectAndCompute(img2_eroded, None)
 
     # FLANN matcher
     FLANN_INDEX_KDTREE = 1
     index_params = dict(algorithm=FLANN_INDEX_KDTREE, trees=5)
-    search_params = dict(checks=50)
+    search_params = dict(checks=500)
     flann = cv2.FlannBasedMatcher(index_params, search_params)
 
     matches = flann.knnMatch(des1, des2, k=2)
@@ -226,7 +231,7 @@ def register(img1: np.array, img2: np.array) -> np.array:
     # Apply Lowe's ratio test
     good_matches = []
     for m, n in matches:
-        if m.distance < 0.8 * n.distance:
+        if m.distance < 0.95 * n.distance:
             good_matches.append(m)
 
     # Extract location of good matches
@@ -238,80 +243,74 @@ def register(img1: np.array, img2: np.array) -> np.array:
         M, inliers = cv2.estimateAffine2D(src_pts, dst_pts, ransacReprojThreshold=5.0)  # M is 2x3
 
         if M is not None:
-            print("Affine transformation matrix:\n", M)
-
             # Apply affine transformation to img1 to warp it to img2's plane
             rows, cols= img2.shape
             aligned_img1 = cv2.warpAffine(img1, M, (cols, rows), borderValue=(255,255,255))
-
-            # Show the aligned image and original side by side
-            # plt.figure(figsize=(12, 6))
-            # plt.subplot(131), plt.imshow(img1, cmap='gray'), plt.title('Original img1')
-            # plt.subplot(132), plt.imshow(img2, cmap='gray'), plt.title('Reference img2')
-            # plt.subplot(133), plt.imshow(aligned_img1, cmap='gray'), plt.title('Warped img1')
-            # plt.show()
-
             return cv2.threshold(aligned_img1, 240, 255, cv2.THRESH_BINARY)[1]
         else:
             print("Could not estimate affine transformation.")
     else:
         print("Not enough good matches found.")
-    return None
 
-def generate_difference_heatmap(dwg_np, ifc_np, diff_threshold=240):
+def generate_difference_heatmap(dwg_np, ifc_np, diff_threshold=70):
+    # Make copies
+    img1 = dwg_np.copy()
+    img2 = ifc_np.copy()
     # Apply erosion to both for noise reduction
     kernel = np.ones((3, 3), np.uint8)
-    img1 = cv2.erode(dwg_np, kernel, iterations=1)
-    img2 = cv2.erode(ifc_np, kernel, iterations=1)
-    img1 = cv2.GaussianBlur(img1, (21, 21), 0)
-    img2 = cv2.GaussianBlur(img2, (21, 21), 0)
-
-    # img1 = dwg_np
-    # img2= ifc_np
+    img1 = cv2.erode(img1, kernel, iterations=1)
+    img2 = cv2.erode(img2, kernel, iterations=1)
+    img1 = cv2.GaussianBlur(img1, (25, 25), 0)
+    img2 = cv2.GaussianBlur(img2, (25, 25), 0)
 
     # Resize if shapes differ
     if img1.shape != img2.shape:
         img2 = cv2.resize(img2, (img1.shape[1], img1.shape[0]))
 
-
-    # Convert to grayscale
-    # img1_gray = cv2.cvtColor(img1, cv2.COLOR_BGR2GRAY)
-    # img2_gray = cv2.cvtColor(img2, cv2.COLOR_BGR2GRAY)
-
-    # Create mask for non-white pixels
-    mask1 = img1 < 240
-    mask2 = img2 < 240
-    combined_mask = mask1 | mask2
-
     # Compute absolute difference
     diff = cv2.absdiff(img1, img2)
-    # diff_gray = cv2.cvtColor(diff, cv2.COLOR_BGR2GRAY)
-
-    # Apply threshold to get incoherent pixels
-    _, diff_thresh = cv2.threshold(diff, diff_threshold, 255, cv2.THRESH_BINARY)
-
-    # Count incoherent pixels only in non-white areas
-    incoherent_pixels = diff_thresh[combined_mask]
-    num_incoherent = np.count_nonzero(incoherent_pixels)
-    total_pixels = np.count_nonzero(combined_mask)
-    
-    if total_pixels > 0:
-        percent_incoherent = (num_incoherent / total_pixels) * 100
-    else:
-        percent_incoherent = 0
-
-    print(f"Incoherent Pixels: {num_incoherent} / {total_pixels} "
-          f"({percent_incoherent:.2f}%)")
-
+   
     # Normalize for heatmap
     diff_normalized = cv2.normalize(diff, None, 0, 255, cv2.NORM_MINMAX)
 
+    # keep only pixels > diff_threshold and make the others 0
+    thresholded = diff_normalized
+    thresholded = thresholded.astype(np.float32)
+
+    thresholded[(thresholded <= diff_threshold-30) & (thresholded != 0)] *= 0.2
+    thresholded[(thresholded >= diff_threshold) & (thresholded < 255)] *= 1.5
+    thresholded[thresholded > 255] = 255
+
+    thresholded = thresholded.astype(np.uint8)
+
+    # _, thresholded = cv2.threshold(diff_normalized, diff_threshold, 255, cv2.THRESH_BINARY)
+
+    thresholded_strict = cv2.threshold(diff_normalized, diff_threshold, 255, cv2.THRESH_BINARY)[1]
+
+    different_pixels = np.count_nonzero(thresholded_strict)
+
+    # merge img1 and img2
+    if dwg_np.shape != ifc_np.shape:
+        ifc_np = cv2.resize(ifc_np, (dwg_np.shape[1], dwg_np.shape[0]))
+    merged = cv2.addWeighted(dwg_np, 0.5, ifc_np, 0.5, 0)
+    drawn_pixels = np.count_nonzero(255- merged)
+    print("drawn pixels:", drawn_pixels)
+    print("different pixels:", different_pixels)
+
+    coherence = 100 - ((different_pixels / drawn_pixels) * 100)
+    if coherence < 0:
+        coherence = 0
+
     # Generate heatmap
-    heatmap = cv2.applyColorMap(diff_normalized, cv2.COLORMAP_JET)
-
-
-    coherence = 100 - percent_incoherent
-
+    heatmap = cv2.applyColorMap(thresholded, cv2.COLORMAP_JET)
+    heatmap = cv2.GaussianBlur(heatmap, (9, 9), 0)
     
+    # convert dwg_np to rgb
+    ifc_np_rgb = cv2.cvtColor(ifc_np, cv2.COLOR_BGR2RGB)
 
-    return heatmap, coherence
+    dwg_np_rgb = cv2.cvtColor(dwg_np, cv2.COLOR_BGR2RGB)
+
+    # merge dwg_np_rgb with heatmap
+    merged_ifc = cv2.addWeighted(heatmap, 1, 255-ifc_np_rgb, 0.4, 0)
+    merged_dwg = cv2.addWeighted(heatmap, 1, 255-dwg_np_rgb, 0.4, 0)
+    return merged_ifc, coherence

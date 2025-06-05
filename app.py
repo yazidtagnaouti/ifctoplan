@@ -68,7 +68,6 @@ with left_col:
                         get_elements_profiles_in_storey(ifc_file, selected_storey, element_type)
                     )
                 
-
                 # Generate IFC plan image
                 plan_image = generate_plan_image(profiles=elements_profiles, width=1200, height=900)
                 st.session_state["ifc_loaded"] = True
@@ -96,25 +95,16 @@ with right_col:
             plan_img_np = st.session_state["plan_image"]
             dwg_img_np = st.session_state["dwg_content"]
             
-            
             plan_img_np = cv2.threshold(cv2.cvtColor(plan_img_np,cv2.COLOR_BGR2GRAY), 240, 255, cv2.THRESH_BINARY)[1]
             dwg_img_np = cv2.threshold(cv2.cvtColor(dwg_img_np,cv2.COLOR_BGR2GRAY), 240, 255, cv2.THRESH_BINARY)[1]
-
-            print(plan_img_np.shape, dwg_img_np.shape)
-
 
             aligned_plan_img_np = register(plan_img_np, dwg_img_np)
             
              # Resize to the same size
             dwg_img_np = cv2.resize(dwg_img_np, (plan_img_np.shape[1], plan_img_np.shape[0]))
-            print(aligned_plan_img_np.shape, dwg_img_np.shape)
 
-            hm, c = generate_difference_heatmap(dwg_img_np, aligned_plan_img_np)
-           
-
-            # diff = cv2.absdiff(plan_img_np, dwg_img_np)
-            # heatmap = cv2.applyColorMap(cv2.cvtColor(diff, cv2.COLOR_BGR2GRAY), cv2.COLORMAP_JET)
-
+            hm, c = generate_difference_heatmap(dwg_img_np, aligned_plan_img_np, 100)
+        
             _, heatmap_bytes = cv2.imencode(".png", hm)
             st.session_state["heatmap_image"] = heatmap_bytes.tobytes()
 
