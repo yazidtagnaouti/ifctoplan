@@ -13,7 +13,7 @@ IFCTOPlan is a tool designed to convert IFC (Industry Foundation Classes) files 
 
 1. **Clone the repository:**
     ```bash
-    git clone https://github.com/your-org/ifctoplan.git
+    git clone https://github.com/yazidtagnaouti/ifctoplan
     cd ifctoplan
     ```
 
