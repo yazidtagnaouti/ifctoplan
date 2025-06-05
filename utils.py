@@ -202,7 +202,7 @@ def generate_plan_image(profiles: dict, width=1600, height=1200, line_color=(0, 
 import streamlit as st
 
 def register(img1: np.array, img2: np.array) -> np.array:
-    """Registers two images based on their features.
+    """Registers two images based on their features
 
     Args:
         img1 (np.array): The first image to register.
