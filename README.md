@@ -27,4 +27,11 @@ IFC to Plan is a tool designed to convert IFC (Industry Foundation Classes) file
     streamlit run app.py
     ```
 
+## Screenshots
+
+![IFC to Plan Interface](assets/interface.png)
+
+Below an example of the resulting image of a comparison
+
+![Differences' heatmap](assets/comparison.png)
 
