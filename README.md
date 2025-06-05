@@ -1,6 +1,6 @@
-# IFCTOPlan
+# IFC to Plan
 
-IFCTOPlan is a tool designed to convert IFC (Industry Foundation Classes) files into an image of a floor plan suitable for architectural and engineering workflows. It streamlines the process of extracting, visualizing and comparing building data from IFC models.
+IFC to Plan is a tool designed to convert IFC (Industry Foundation Classes) files into an image of a floor plan suitable for architectural and engineering workflows. It streamlines the process of extracting, visualizing and comparing building data from IFC models.
 
 ## Features
 
