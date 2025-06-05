@@ -22,20 +22,24 @@ left_col, right_col = st.columns([1, 2])
 
 # --- LEFT COLUMN: Uploads & Controls ---
 with left_col:
-    st.header("Upload IFC File")
-    if not st.session_state["ifc_uploaded"]:
-        uploaded_ifc = st.file_uploader("Upload an IFC file", type=["ifc"])
+    st.header("Upload IFC Files")
+    if not st.session_state.get("ifc_uploaded", False):
+        uploaded_ifc = st.file_uploader("Upload IFC files", type=["ifc"], accept_multiple_files=True)
         if uploaded_ifc:
-            st.session_state["ifc_content"] = uploaded_ifc.read()
+            st.session_state["ifc_contents"] = [file.read() for file in uploaded_ifc]
             st.session_state["ifc_uploaded"] = True
-            st.success("IFC file uploaded successfully!")
+            st.success(f"{len(uploaded_ifc)} IFC file(s) uploaded successfully!")
 
-            # Open IFC file ONCE to extract storeys
-            with tempfile.NamedTemporaryFile(delete=False, suffix=".ifc") as tmp:
-                tmp.write(st.session_state["ifc_content"])
-                tmp_path = tmp.name
-            ifc_file = ifcopenshell.open(tmp_path)
-            st.session_state["storeys"] = get_storeys(ifc_file)
+            storeys_set = set()
+            for content in st.session_state["ifc_contents"]:
+                with tempfile.NamedTemporaryFile(delete=False, suffix=".ifc") as tmp:
+                    tmp.write(content)
+                    tmp_path = tmp.name
+                ifc_file = ifcopenshell.open(tmp_path)
+                storeys_set.update(get_storeys(ifc_file))
+
+            st.session_state["storeys"] = sorted(storeys_set)
+        
 
     if st.session_state["ifc_uploaded"] and st.session_state["storeys"]:
         st.header("Select Storey and Upload DWG")
@@ -51,29 +55,27 @@ with left_col:
             st.session_state["dwg_uploaded"] = True
 
         if st.button("Generate Plan Image & Visualize Both"):
-            if not st.session_state["dwg_uploaded"]:
+            if not st.session_state.get("dwg_uploaded", False):
                 st.warning("Please upload the DWG image before proceeding.")
             else:
-                # --- Process everything in one step ---
-                with tempfile.NamedTemporaryFile(delete=False, suffix=".ifc") as tmp:
-                    tmp.write(st.session_state["ifc_content"])
-                    tmp_path = tmp.name
-                ifc_file = ifcopenshell.open(tmp_path)
-
                 st.session_state["storey_name"] = selected_storey
                 elements_types = ["IfcWall", "IfcSlab", "IfcDoor", "IfcWindow", "IfcStair", "IfcSpace"]
-                elements_profiles = {}
-                for element_type in elements_types:
-                    elements_profiles.update(
-                        get_elements_profiles_in_storey(ifc_file, selected_storey, element_type)
-                    )
-                
-                # Generate IFC plan image
-                plan_image = generate_plan_image(profiles=elements_profiles, width=1200, height=900)
+                merged_profiles = {}
+
+                for content in st.session_state["ifc_contents"]:
+                    with tempfile.NamedTemporaryFile(delete=False, suffix=".ifc") as tmp:
+                        tmp.write(content)
+                        tmp_path = tmp.name
+                    ifc_file = ifcopenshell.open(tmp_path)
+
+                    for element_type in elements_types:
+                        result = get_elements_profiles_in_storey(ifc_file, selected_storey, element_type)
+                        merged_profiles |= result  # Merging dictionaries (Python 3.9+)
+
+                plan_image = generate_plan_image(profiles=merged_profiles, width=1200, height=900)
                 st.session_state["ifc_loaded"] = True
                 st.session_state["plan_image"] = plan_image
-                print(type(st.session_state["dwg_content"]))
-                print(type(st.session_state["plan_image"]))
+
                 st.success("Plan image generated and both images ready for visualization!")
 
 # --- RIGHT COLUMN: Visualization ---

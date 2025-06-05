@@ -213,8 +213,8 @@ def register(img1: np.array, img2: np.array) -> np.array:
     """
 
     kernel = np.ones((3, 3), np.uint8)
-    img1_eroded = cv2.erode(img1, kernel, iterations=4)
-    img2_eroded = cv2.erode(img2, kernel, iterations=4)
+    img1_eroded = cv2.erode(img1, kernel, iterations=5)
+    img2_eroded = cv2.erode(img2, kernel, iterations=5)
 
     sift = cv2.SIFT_create(nfeatures=2000)
     kp1, des1 = sift.detectAndCompute(img1_eroded, None)
