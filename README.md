@@ -136,5 +136,3 @@ streamlit run app.py
 - Si le navigateur ne s’ouvre pas automatiquement, allez sur [http://localhost:8501](http://localhost:8501).
 
 ---
-
-**Bonne comparaison de vos plans BIM et CAO !**
