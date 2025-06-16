@@ -71,6 +71,9 @@ L’application s’ouvrira dans votre navigateur par défaut.
 
 ## Aperçu de l’interface
 
+   ![Aperçu de l'interface](assets/interface.png)
+
+
 - **Colonne de gauche :**  
   - Téléversement des fichiers IFC  
   - Sélection des niveaux  
