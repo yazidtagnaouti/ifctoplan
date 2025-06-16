@@ -20,7 +20,7 @@ Cette application est un **outil web interactif** permettant de comparer des pla
 
 ### 1. Installer les dépendances
 
-Assurez-vous d’avoir Python 3.8+ puis installez les dépendances :
+Assurez-vous d’avoir Python 3.9 puis installez les dépendances :
 
 ```sh
 pip install streamlit ifcopenshell opencv-python-headless pillow numpy
