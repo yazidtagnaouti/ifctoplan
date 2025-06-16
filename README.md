@@ -98,7 +98,7 @@ L’application s’ouvrira dans votre navigateur par défaut.
 
 3. **Téléversez** le plan DWG sous forme d’image.
 
-   ![Téléversement du plan](assets/storey_selection.png)
+   ![Téléversement du plan](assets/dwg_selection.png)
 
 4. **Générez** et visualisez les images de plan.
 
