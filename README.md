@@ -86,10 +86,26 @@ L’application s’ouvrira dans votre navigateur par défaut.
 ## Exemple d’utilisation
 
 1. **Téléversez** vos fichiers `.ifc`.
+   
+   ![Téléversement de fichiers IFC](assets/ifc_selection.png)
+
 2. **Sélectionnez** les niveaux souhaités.
+
+   ![Choix du niveau](assets/storey_selection.png)
+
 3. **Téléversez** le plan DWG sous forme d’image.
+
+   ![Téléversement du plan](assets/storey_selection.png)
+
 4. **Générez** et visualisez les images de plan.
+
+   ![Génération du plan à partir de l'IFC et visualisation](assets/viz.png)
+
+
 5. **Comparez** pour voir la carte thermique et le score de cohérence.
+
+   ![Résultat de la comparaison](assets/heatmap_comp.png)
+
 
 ---
 
