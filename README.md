@@ -42,6 +42,8 @@ streamlit run app.py
 
 L’application s’ouvrira dans votre navigateur par défaut.
 
+- Si le navigateur ne s’ouvre pas automatiquement, allez sur [http://localhost:8501](http://localhost:8501).
+
 ---
 
 ### 3. Mode d’emploi
@@ -124,15 +126,5 @@ L’application s’ouvrira dans votre navigateur par défaut.
 
 - Si vous rencontrez des erreurs avec `ifcopenshell`, vérifiez son installation pour votre version de Python (py3.9) et votre système.
 - Le traitement peut être long pour de gros fichiers IFC.
-
-
----
-
-## Lancer l’application
-
-```sh
-streamlit run app.py
-```
-- Si le navigateur ne s’ouvre pas automatiquement, allez sur [http://localhost:8501](http://localhost:8501).
 
 ---
