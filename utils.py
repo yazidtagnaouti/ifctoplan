@@ -231,7 +231,7 @@ def register(img1: np.array, img2: np.array) -> np.array:
     # Apply Lowe's ratio test
     good_matches = []
     for m, n in matches:
-        if m.distance < 0.95 * n.distance:
+        if m.distance < 0.8* n.distance:
             good_matches.append(m)
 
     # Extract location of good matches
@@ -313,4 +313,4 @@ def generate_difference_heatmap(dwg_np, ifc_np, diff_threshold=70):
     # merge dwg_np_rgb with heatmap
     merged_ifc = cv2.addWeighted(heatmap, 1, 255-ifc_np_rgb, 0.4, 0)
     merged_dwg = cv2.addWeighted(heatmap, 1, 255-dwg_np_rgb, 0.4, 0)
-    return merged_ifc, coherence
+    return merged_dwg, merged_ifc, coherence

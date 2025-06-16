@@ -44,7 +44,7 @@ with left_col:
     if st.session_state["ifc_uploaded"] and st.session_state["storeys"]:
         st.header("Select Storey and Upload DWG")
 
-        selected_storey = st.selectbox("Available storeys:", st.session_state["storeys"])
+        selected_storeys = st.multiselect("Available storeys:", st.session_state["storeys"])
 
         # Upload DWG image
         dwg_file = st.file_uploader("Upload the DWG image (png/jpg)", type=["png", "jpg", "jpeg"])
@@ -58,7 +58,7 @@ with left_col:
             if not st.session_state.get("dwg_uploaded", False):
                 st.warning("Please upload the DWG image before proceeding.")
             else:
-                st.session_state["storey_name"] = selected_storey
+                st.session_state["storey_name"] = ", ".join(selected_storeys)
                 elements_types = ["IfcWall", "IfcSlab", "IfcDoor", "IfcWindow", "IfcStair", "IfcSpace"]
                 merged_profiles = {}
 
@@ -69,9 +69,9 @@ with left_col:
                     ifc_file = ifcopenshell.open(tmp_path)
 
                     for element_type in elements_types:
-                        result = get_elements_profiles_in_storey(ifc_file, selected_storey, element_type)
-                        merged_profiles |= result  # Merging dictionaries (Python 3.9+)
-
+                        for storey in selected_storeys:
+                            result = get_elements_profiles_in_storey(ifc_file, storey, element_type)
+                            merged_profiles |= result
                 plan_image = generate_plan_image(profiles=merged_profiles, width=1200, height=900)
                 st.session_state["ifc_loaded"] = True
                 st.session_state["plan_image"] = plan_image
@@ -105,12 +105,18 @@ with right_col:
              # Resize to the same size
             dwg_img_np = cv2.resize(dwg_img_np, (plan_img_np.shape[1], plan_img_np.shape[0]))
 
-            hm, c = generate_difference_heatmap(dwg_img_np, aligned_plan_img_np, 100)
+            hm_dwg, hm_ifc, c = generate_difference_heatmap(dwg_img_np, aligned_plan_img_np, 100)
         
-            _, heatmap_bytes = cv2.imencode(".png", hm)
-            st.session_state["heatmap_image"] = heatmap_bytes.tobytes()
+            _, heatmap_dwg_bytes = cv2.imencode(".png", hm_dwg)
+            st.session_state["heatmap_dwg_image"] = heatmap_dwg_bytes.tobytes()
 
-            st.image(st.session_state["heatmap_image"], caption="Heatmap of Differences", use_container_width=True)
+            _, heatmap_ifc_bytes = cv2.imencode(".png", hm_ifc)
+            st.session_state["heatmap_ifc_image"] = heatmap_ifc_bytes.tobytes()
+            col1, col2 = st.columns(2)
+            with col1:
+                st.image(st.session_state["heatmap_dwg_image"], caption="Heatmap of Differences (DWG)", use_container_width=True)
+            with col2:
+                st.image(st.session_state["heatmap_ifc_image"], caption="Heatmap of Differences (IFC)", use_container_width=True)
             st.write(f"Coherence: {c:.2f}%")
             st.success("Comparison complete!")
 
